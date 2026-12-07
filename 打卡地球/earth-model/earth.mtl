@@ -1,0 +1,15 @@
+# WorkBuddy earth materials
+newmtl EarthSurface
+Ka 1 1 1
+Kd 1 1 1
+Ks 0.04 0.04 0.04
+Ns 24
+map_Kd earth-ref.jpg
+
+newmtl AtmosphereGlow
+Ka 0.06 0.26 0.62
+Kd 0.06 0.26 0.62
+Ks 0 0 0
+Tf 0.90 0.74 0.38
+d 0.14
+illum 2
