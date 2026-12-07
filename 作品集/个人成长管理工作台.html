@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>个人成长管理工作台</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#11161d; --card:#161c24; --card-h:#1b2230;
+    --border:rgba(240,246,252,.09); --border-h:rgba(34,211,238,.35);
+    --text:#e6edf3; --muted:#8b949e; --accent:#22d3ee; --accent2:#6366f1;
+    --ok:#3fb950; --warn:#d29922; --danger:#f85149;
+    --grad:linear-gradient(90deg,#22d3ee,#6366f1);
+    --mono:ui-monospace,'Cascadia Mono','JetBrains Mono',Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+    font-size:14px; line-height:1.6; overflow:hidden;
+  }
+  #app{display:flex;height:100vh}
+
+  /* ---------- 侧边栏 ---------- */
+  .sidebar{
+    width:264px;min-width:264px;background:var(--panel);
+    border-right:1px solid var(--border);display:flex;flex-direction:column;
+  }
+  .brand{display:flex;align-items:center;gap:10px;padding:18px 16px 12px}
+  .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--grad);box-shadow:0 0 10px #22d3ee88}
+  .brand h1{font-size:15px;font-weight:600;letter-spacing:.5px}
+  .brand small{display:block;font-size:10px;color:var(--muted);font-weight:400;letter-spacing:1px}
+  .ring-box{display:flex;align-items:center;gap:12px;padding:6px 16px 14px;border-bottom:1px solid var(--border)}
+  .ring-box .info{font-size:12px;color:var(--muted)}
+  .ring-box .info b{display:block;font-size:15px;color:var(--text);font-family:var(--mono)}
+  .nav{flex:1;overflow-y:auto;padding:10px}
+  .nav::-webkit-scrollbar{width:4px}
+  .nav::-webkit-scrollbar-thumb{background:#30363d;border-radius:2px}
+  .nav-item{
+    display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;
+    cursor:pointer;color:var(--muted);border:1px solid transparent;transition:.18s;
+    position:relative;
+  }
+  .nav-item:hover{background:var(--card);color:var(--text)}
+  .nav-item.active{background:linear-gradient(90deg,rgba(34,211,238,.12),rgba(99,102,241,.08));border-color:var(--border-h);color:var(--text)}
+  .nav-item .ico{width:20px;text-align:center;flex-shrink:0}
+  .nav-item .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nav-item .mini{width:34px;height:4px;border-radius:2px;background:#2a3038;overflow:hidden;flex-shrink:0}
+  .nav-item .mini i{display:block;height:100%;background:var(--grad);border-radius:2px}
+  .nav-item .del{
+    display:none;width:18px;height:18px;line-height:16px;text-align:center;border-radius:4px;
+    color:var(--muted);font-size:13px;flex-shrink:0;
+  }
+  .nav-item:hover .del{display:block}
+  .nav-item .del:hover{color:var(--danger);background:rgba(248,81,73,.15)}
+  .sidebar-foot{padding:10px;border-top:1px solid var(--border)}
+  .btn-add{
+    width:100%;padding:9px;border-radius:8px;border:1px dashed rgba(34,211,238,.4);
+    background:transparent;color:var(--accent);cursor:pointer;font-size:13px;transition:.18s;
+  }
+  .btn-add:hover{background:rgba(34,211,238,.08);box-shadow:0 0 12px rgba(34,211,238,.15)}
+  .foot-row{display:flex;gap:6px;margin-top:8px}
+  .foot-row button{
+    flex:1;padding:6px 0;font-size:11px;border-radius:6px;border:1px solid var(--border);
+    background:transparent;color:var(--muted);cursor:pointer;transition:.18s;
+  }
+  .foot-row button:hover{color:var(--text);border-color:var(--border-h)}
+
+  /* ---------- 主区域 ---------- */
+  .main{flex:1;overflow-y:auto;padding:28px 36px 60px}
+  .main::-webkit-scrollbar{width:6px}
+  .main::-webkit-scrollbar-thumb{background:#30363d;border-radius:3px}
+  .ph-head{margin-bottom:22px}
+  .ph-head .tag{
+    display:inline-block;font-size:11px;padding:2px 10px;border-radius:10px;margin-left:10px;
+    vertical-align:3px;border:1px solid var(--border-h);color:var(--accent);
+  }
+  .ph-head h2{font-size:22px;font-weight:600;display:inline}
+  .ph-head p{color:var(--muted);font-size:13px;margin-top:4px}
+  .prog-wrap{margin-top:16px}
+  .prog-line{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
+  .prog-line b{font-family:var(--mono);color:var(--accent)}
+  .prog{height:8px;border-radius:4px;background:#22282f;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.4)}
+  .prog i{display:block;height:100%;width:0;background:var(--grad);border-radius:4px;transition:width .5s ease;box-shadow:0 0 8px rgba(34,211,238,.5)}
+  .empty{color:var(--muted);text-align:center;padding:80px 0;font-size:14px}
+  .empty .big{font-size:40px;opacity:.5;display:block;margin-bottom:12px}
+
+  /* ---------- 学习类 ---------- */
+  .stage{background:var(--card);border:1px solid var(--border);border-radius:10px;margin-bottom:16px;transition:.2s}
+  .stage:hover{border-color:rgba(240,246,252,.18)}
+  .stage-head{display:flex;align-items:center;gap:10px;padding:13px 16px;cursor:pointer;user-select:none}
+  .stage-head .arrow{color:var(--muted);font-size:11px;transition:.2s}
+  .stage.open .stage-head .arrow{transform:rotate(90deg)}
+  .stage-head h3{font-size:14px;font-weight:600;flex:1}
+  .stage-head .st{font-size:11px;color:var(--muted);font-family:var(--mono)}
+  .stage-body{display:none;padding:2px 14px 14px}
+  .stage.open .stage-body{display:block}
+  .task{border:1px solid var(--border);border-radius:8px;margin-bottom:8px;background:rgba(13,17,23,.5)}
+  .task.done{opacity:.55}
+  .task-row{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer}
+  .task-row:hover{background:var(--card-h);border-radius:8px}
+  .task-row .chk{
+    width:18px;height:18px;border-radius:50%;border:1.5px solid #3d444d;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;font-size:11px;color:transparent;transition:.2s;
+  }
+  .task.done .chk{background:var(--ok);border-color:var(--ok);color:#fff;box-shadow:0 0 8px rgba(63,185,80,.4)}
+  .task-row .tt{flex:1}
+  .task.done .tt{text-decoration:line-through;color:var(--muted)}
+  .task-row .tt b{font-size:13.5px;font-weight:500;display:block}
+  .task-row .tt span{font-size:11px;color:var(--muted)}
+  .task-row .ex-tag{font-size:10px;color:var(--accent);border:1px solid var(--border-h);border-radius:8px;padding:0 7px}
+  .task-row .del-t{color:var(--muted);font-size:12px;padding:2px 5px;border-radius:4px}
+  .task-row .del-t:hover{color:var(--danger);background:rgba(248,81,73,.12)}
+  .task-detail{display:none;padding:4px 14px 14px;border-top:1px solid var(--border)}
+  .task.expanded .task-detail{display:block}
+  .task-detail .desc{font-size:12.5px;color:var(--muted);margin:8px 0 10px}
+  .exercise{background:rgba(34,211,238,.05);border:1px solid rgba(34,211,238,.18);border-radius:8px;padding:12px}
+  .exercise .q{font-size:13px;margin-bottom:9px}
+  .exercise .q::before{content:'⚡ 练习 ';color:var(--accent);font-size:11px;letter-spacing:1px}
+  .opt{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px;cursor:pointer;font-size:12.5px;transition:.15s}
+  .opt:hover{border-color:var(--border-h)}
+  .opt.sel{border-color:var(--accent);background:rgba(34,211,238,.1)}
+  .opt.right{border-color:var(--ok);background:rgba(63,185,80,.12)}
+  .opt.wrong{border-color:var(--danger);background:rgba(248,81,73,.1)}
+  .opt input{accent-color:var(--accent)}
+  .ex-foot{display:flex;align-items:center;gap:10px;margin-top:8px}
+  .fb{font-size:12px}
+  .fb.ok{color:var(--ok)} .fb.bad{color:var(--danger)}
+  .btn{
+    padding:6px 16px;border-radius:6px;border:none;cursor:pointer;font-size:12.5px;
+    background:var(--grad);color:#fff;transition:.18s;font-weight:500;
+  }
+  .btn:hover{box-shadow:0 0 12px rgba(34,211,238,.45)}
+  .btn:disabled{opacity:.35;cursor:not-allowed;box-shadow:none}
+  .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+  .btn-ghost:hover{color:var(--text);border-color:var(--border-h);box-shadow:none}
+  .btn-ok{background:linear-gradient(90deg,#2ea043,#3fb950)}
+  .add-task{border:1px dashed var(--border);border-radius:8px;padding:8px;text-align:center;color:var(--muted);font-size:12px;cursor:pointer;transition:.18s;margin-top:2px}
+  .add-task:hover{color:var(--accent);border-color:var(--border-h)}
+
+  /* ---------- 待办类 ---------- */
+  .todo-list{max-width:760px}
+  .todo{
+    display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:8px;
+    background:var(--card);border:1px solid var(--border);margin-bottom:8px;transition:.18s;
+  }
+  .todo:hover{border-color:rgba(240,246,252,.2)}
+  .todo.done{opacity:.5}
+  .todo .tt{flex:1}
+  .todo.done .tt b{text-decoration:line-through;color:var(--muted)}
+  .todo .tt b{font-size:13.5px;font-weight:500;display:block}
+  .todo .tt span{font-size:11.5px;color:var(--muted)}
+  .todo .del-t{color:var(--muted);font-size:13px;padding:2px 6px;border-radius:4px}
+  .todo .del-t:hover{color:var(--danger);background:rgba(248,81,73,.12)}
+  .add-todo{max-width:760px;margin-top:10px}
+
+  /* ---------- 弹窗 ---------- */
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;z-index:50}
+  .mask.show{display:flex}
+  .modal{background:var(--card);border:1px solid var(--border-h);border-radius:12px;padding:22px;width:360px;box-shadow:0 0 40px rgba(34,211,238,.12)}
+  .modal h3{font-size:15px;margin-bottom:14px}
+  .modal label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+  .modal input[type=text],.modal select{
+    width:100%;padding:8px 10px;border-radius:7px;border:1px solid var(--border);
+    background:var(--bg);color:var(--text);font-size:13px;outline:none;
+  }
+  .modal input:focus,.modal select:focus{border-color:var(--accent)}
+  .type-pick{display:flex;gap:8px;margin-top:4px}
+  .type-pick div{flex:1;padding:9px;border:1px solid var(--border);border-radius:8px;text-align:center;font-size:12.5px;cursor:pointer;color:var(--muted);transition:.15s}
+  .type-pick div.sel{border-color:var(--accent);color:var(--accent);background:rgba(34,211,238,.08)}
+  .modal .m-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+  .modal .tip{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5}
+
+  /* ---------- toast ---------- */
+  #toast{
+    position:fixed;top:22px;left:50%;transform:translateX(-50%) translateY(-80px);
+    background:var(--card);border:1px solid var(--border-h);border-radius:8px;
+    padding:9px 20px;font-size:13px;z-index:99;transition:transform .3s ease;box-shadow:0 4px 20px rgba(0,0,0,.5);
+  }
+  #toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="dot"></span>
+      <h1>成长工作台<small>GROWTH WORKBENCH</small></h1>
+    </div>
+    <div class="ring-box">
+      <svg width="52" height="52" viewBox="0 0 52 52">
+        <circle cx="26" cy="26" r="22" fill="none" stroke="#22282f" stroke-width="5"/>
+        <circle id="ring" cx="26" cy="26" r="22" fill="none" stroke="url(#g1)" stroke-width="5"
+                stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="138.2"
+                transform="rotate(-90 26 26)" style="transition:stroke-dashoffset .6s"/>
+        <defs><linearGradient id="g1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#6366f1"/></linearGradient></defs>
+        <text id="ringTxt" x="26" y="30" text-anchor="middle" fill="#e6edf3" font-size="11" font-family="monospace">0%</text>
+      </svg>
+      <div class="info"><b id="ringDone">0 / 0</b>总体任务完成度</div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="sidebar-foot">
+      <button class="btn-add" onclick="openAddProject()">＋ 添加项目</button>
+      <div class="foot-row">
+        <button onclick="exportData()">导出备份</button>
+        <button onclick="document.getElementById('importFile').click()">导入备份</button>
+        <button onclick="resetData()">重置</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(this)">
+      </div>
+    </div>
+  </aside>
+  <main class="main" id="main"></main>
+</div>
+
+<div class="mask" id="maskAdd">
+  <div class="modal">
+    <h3>添加项目</h3>
+    <label>项目名称</label>
+    <input type="text" id="npName" maxlength="20" placeholder="例如：考研 / 读书计划">
+    <label>项目类型</label>
+    <div class="type-pick">
+      <div id="tpLearning" class="sel" onclick="pickType('learning')">📚 学习类<span style="display:block;font-size:10px;opacity:.7">阶段任务+练习</span></div>
+      <div id="tpTodo" onclick="pickType('todo')">✅ 待办类<span style="display:block;font-size:10px;opacity:.7">清单+完成按钮</span></div>
+    </div>
+    <div class="m-foot">
+      <button class="btn btn-ghost" onclick="closeMask('maskAdd')">取消</button>
+      <button class="btn" onclick="addProject()">创建</button>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="maskDel">
+  <div class="modal">
+    <h3 style="color:var(--danger)">删除项目</h3>
+    <p style="font-size:13px">确定删除项目「<b id="delName"></b>」及其全部任务记录吗？此操作不可恢复。</p>
+    <div class="m-foot">
+      <button class="btn btn-ghost" onclick="closeMask('maskDel')">取消</button>
+      <button class="btn" style="background:var(--danger)" onclick="confirmDelete()">删除</button>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="maskTask">
+  <div class="modal">
+    <h3 id="mtTitle">添加任务</h3>
+    <label>任务标题 *</label>
+    <input type="text" id="mtName" maxlength="40" placeholder="任务名称">
+    <label>任务说明（选填）</label>
+    <input type="text" id="mtDesc" maxlength="80" placeholder="补充说明">
+    <label>配套练习题（选填，学习类）</label>
+    <input type="text" id="mtQ" maxlength="60" placeholder="练习题干，例如：Python 中定义函数用哪个关键字？">
+    <input type="text" id="mtOpts" maxlength="120" placeholder="选项用 | 分隔，第 1 个选项为正确答案，如：def | func | function" style="margin-top:6px">
+    <p class="tip">填了练习题的任务需答对才能标记完成（正确答案为第 1 个选项）；不填则可直接标记完成。</p>
+    <div class="m-foot">
+      <button class="btn btn-ghost" onclick="closeMask('maskTask')">取消</button>
+      <button class="btn" onclick="saveTask()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ================= 工具 ================= */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY = 'growth-workbench-data';
+let data = null, curId = null, addType = 'learning', delTarget = null, taskCtx = null;
+
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+function closeMask(id){ $('#'+id).classList.remove('show'); }
+
+/* ================= 预置内容 ================= */
+// 学习类任务元组: [标题, 说明, 练习题, 选项数组, 正确答案下标]
+function mkStage(name, tasks){
+  return { name, tasks: tasks.map(t => ({
+    id: uid(), title: t[0], desc: t[1], done: false,
+    exercise: t[2] ? { q: t[2], opts: t[3], ans: t[4] } : null
+  }))};
+}
+function mkTodo(list){
+  return list.map(t => ({ id: uid(), title: t[0], desc: t[1] || '', done: false }));
+}
+
+function defaultData(){
+  return { projects: [
+  { id:'daily', name:'每日计划', type:'todo', builtin:true,
+    todos: mkTodo([
+      ['晨间 · 列出今日 3 件要事','每天早上花 5 分钟确定优先级'],
+      ['中午 · 快速回顾上午进度','检查上午完成了什么，调整下午安排'],
+      ['晚间 · 复盘与写明日清单','睡前 10 分钟总结今天，规划明天'],
+      ['保持专注 · 减少 25 分钟以上刷手机','可用番茄钟辅助'],
+    ]) },
+  { id:'py', name:'Python学习', type:'learning', builtin:true, stages:[
+    mkStage('阶段一 · 基础语法', [
+      ['变量与数据类型','理解 int / float / str / bool，学会变量赋值与类型转换。','Python 中表示文本的数据类型是？',['int','str','list','dict'],1],
+      ['运算符与表达式','掌握算术、比较、逻辑运算符。','表达式 2 ** 3 的结果是？',['6','8','9','23'],1],
+      ['条件语句 if / elif / else','学会根据条件执行不同分支。','elif 分支的含义是？',['否则如果（else if）','循环体','定义函数','捕获异常'],0],
+      ['循环 for / while','用 range、break、continue 控制循环。','range(3) 会生成哪组数字？',['0, 1, 2','1, 2, 3','0, 1, 2, 3','1, 2, 3, 4'],0],
+    ]),
+    mkStage('阶段二 · 数据结构与函数', [
+      ['列表与元组','增删改查、切片、遍历。','元组（tuple）与列表最大的区别是？',['元组可变','元组不可变','元组无序','元组只能存数字'],1],
+      ['字典与集合','键值对存取、去重思想。','字典通过什么访问对应的值？',['下标索引','键（key）','位置指针','长度'],1],
+      ['函数定义与参数','def、return、默认参数、*args/**kwargs。','return 语句的作用是？',['打印结果','返回值并结束函数','开始循环','终止整个程序'],1],
+      ['字符串处理','常用方法：split / join / strip / format。','"abc".upper() 的结果是？',['"ABC"','"abc"','"Abc"','报错'],0],
+    ]),
+    mkStage('阶段三 · 面向对象与模块', [
+      ['类与对象','class 定义、__init__、实例属性与方法。','定义类的关键字是？',['class','def','import','try'],0],
+      ['继承与多态','子类复用父类，方法重写。','Python 中子类继承父类的写法是？',['class A(B):','import B','A extends B','A -> B'],0],
+      ['模块与包','import / from ... import，标准库初探。','导入模块使用的关键字是？',['include','import','require','using'],1],
+      ['异常处理','try / except / finally 的使用。','捕获并处理异常的结构是？',['try / except','try / catch','on error','trap'],0],
+    ]),
+    mkStage('阶段四 · 实战项目', [
+      ['文件读写','open、with 语句、读写文本与 CSV。','使用 with open(...) 的好处是？',['自动关闭文件','速度更快','自动加密','可以并发'],0],
+      ['常用标准库','os / datetime / json / re 的典型用法。','获取当前日期时间应使用哪个库？',['time / datetime','os','turtle','random'],0],
+      ['综合小项目 · 批量文件整理器','用 os + shutil 实现按类型整理文件夹。','os.listdir(path) 的作用是？',['列出目录下的文件','读取文件内容','写入文件','删除文件'],0],
+    ]),
+  ]},
+  { id:'zb', name:'专升本', type:'learning', builtin:true, stages:[
+    mkStage('阶段一 · 认知与规划', [
+      ['了解报考政策与时间线','查清本省报考条件、科目、重要时间节点。','制定备考计划前最先要做的是？',['直接刷题','了解报考政策与考试科目','只背单词','裸考试水'],1],
+      ['择校与专业选择','结合兴趣、难度、就业确定目标院校专业。','选择目标院校时不需要优先考虑？',['往年分数线','招生人数','个人实力','食堂有几层'],3],
+      ['制定全年复习计划','把总目标拆成月度、周度任务。','合理的复习计划应该？',['精确到每分钟','按阶段拆解、留出弹性','只列目标不执行','全部堆到考前'],1],
+    ]),
+    mkStage('阶段二 · 公共课复习', [
+      ['英语 · 核心词汇打卡','每天 30~50 词，滚动复习。','背单词最有效的方式是？',['只看一遍','多轮滚动 + 语境复习','考前突击','只抄不记'],1],
+      ['数学 · 基础概念过关','极限、导数、积分等基础概念与例题。','数学复习的正确顺序是？',['直接做真题','先基础概念再强化再真题','只背公式','跳过基础'],1],
+      ['语文 · 知识点梳理','文言文实词虚词、文学常识积累。','文言文提分的关键是？',['多读多积累实词虚词','只看翻译','放弃文言文','只做题不总结'],0],
+    ]),
+    mkStage('阶段三 · 专业课复习', [
+      ['专业课教材通读','第一轮建立整体知识框架。','第一轮看专业课教材的目标是？',['逐字背诵','建立知识框架','只做课后题','挑重点章节看'],1],
+      ['章节习题训练','每章学完立即配套刷题巩固。','章节习题的最佳使用时机是？',['考前再做','学完该章立即做','永远不做','考试时做'],1],
+      ['笔记整理与框架梳理','用思维导图串联知识点。','整理笔记的主要目的是？',['练字','内化知识、方便复盘','应付检查','装饰书桌'],1],
+    ]),
+    mkStage('阶段四 · 冲刺模考', [
+      ['历年真题演练','近 5 年真题至少完整做两遍。','做真题最重要的环节是？',['刷完就扔','订正错题并总结考点','只看分数','抄答案'],1],
+      ['模拟卷限时训练','按考试时间全真模拟，训练节奏。','限时模考的意义在于？',['训练答题节奏与时间分配','多做几题','换成简单卷','休息'],0],
+      ['考前心态与作息调整','规律作息、查漏补缺、稳住心态。','考前一周最应该做的？',['熬夜通宵刷题','保持节奏、查漏补缺、调整作息','彻底放松不学习','临时换教材'],1],
+    ]),
+  ]},
+  { id:'cet4', name:'英语四级', type:'learning', builtin:true, stages:[
+    mkStage('阶段一 · 词汇积累', [
+      ['高频词汇打卡 Day 1-20','每天一单元，配例句记忆。','四级大纲词汇量约为？',['2000','4500','8000','12000'],1],
+      ['词根词缀记忆法','掌握常见前后缀，批量记词。','前缀 "un-" 通常表示？',['加强','否定','复数','进行时'],1],
+      ['真题词汇复盘','把真题里遇到的生词录入生词本。','整理真题生词最好的做法是？',['划线就忘','录入生词本定期复习','只数数量','跳过'],1],
+    ]),
+    mkStage('阶段二 · 听力训练', [
+      ['短篇新闻听力','熟悉新闻高频场景词。','新闻听力第一句通常包含？',['广告','新闻主旨（导语）','天气预报','结尾'],1],
+      ['长对话精听','听写关键句，跟读模仿。','提升听力最有效的方法是？',['只背答案','精听 + 跟读','把语速调最快','不听'],1],
+      ['听力真题套练','整段限时训练，模拟考场。','做听力真题时应？',['边做边暂停','一次性完整听完再对答案','听一题查一词','只做一半'],1],
+    ]),
+    mkStage('阶段三 · 阅读理解', [
+      ['仔细阅读技巧','先看题干再定位原文。','仔细阅读推荐的做法是？',['先读题干再回原文定位','通篇精读','只看选项','从最后一段开始'],0],
+      ['选词填空','先判词性，再语义匹配。','选词填空第一步通常先做什么？',['填满再说','判断空格所需词性','随便选','全靠蒙'],1],
+      ['长篇阅读定位','抓关键词、数字、专名快速匹配。','长篇阅读提速的关键是？',['逐句精读','关键词定位','全部翻译','放弃'],1],
+    ]),
+    mkStage('阶段四 · 写作翻译与模考', [
+      ['写作框架与万能句型','三段式结构 + 常用衔接词。','四级作文一般要求词数不少于？',['50 词','120 词','300 词','500 词'],1],
+      ['翻译训练 · 中国文化话题','积累传统文化主题词汇。','翻译练习进步最快的方式是？',['只看参考译文','自己先译再对照修改','直接背译文','不练'],1],
+      ['全真模考','严格计时完成整套真题。','模考后最该做的是？',['对完分数就走','复盘错题、分析弱项','马上再做一套','撕卷子'],1],
+    ]),
+  ]},
+  { id:'cut', name:'剪辑', type:'learning', builtin:true, stages:[
+    mkStage('阶段一 · 剪辑基础与软件上手', [
+      ['认识时间线与轨道','理解视频轨、音频轨与时间轴概念。','视频中的"帧"是指？',['最小画面单位','一段音乐','一种字体','一个转场'],0],
+      ['素材导入与整理','建立工程文件夹规范，素材分类归档。','素材管理的好习惯是？',['全堆桌面','按类型/日期分类归档','随机命名','不保存工程'],1],
+      ['基础剪辑操作','切割、删除、拼接、变速。','把一段素材切成两半的操作叫？',['切割（裁剪）','渲染','合成','导出'],0],
+    ]),
+    mkStage('阶段二 · 转场与节奏', [
+      ['常用转场效果','叠化、划像、遮罩转场的使用场景。','转场使用的基本原则是？',['越多越炫','服务叙事、宁缺毋滥','每个镜头都加','随机使用'],1],
+      ['卡点节奏训练','让画面切换踩在音乐节拍上。','画面切换对齐音乐节拍的手法叫？',['卡点','降噪','抠像','变速'],0],
+      ['J-cut 与 L-cut','声音先入/延出的高级剪辑手法。','J-cut 的特点是？',['声音先于画面出现','画面先于声音','无声','慢放'],0],
+    ]),
+    mkStage('阶段三 · 调色与字幕', [
+      ['基础色彩校正','曝光、白平衡、对比度校正。','调色前应先做？',['直接套滤镜','基础曝光与白平衡校正','加字幕','加音乐'],1],
+      ['风格化调色（LUT）','使用/自制 LUT 统一片子色调。','LUT 的作用是？',['预设色调映射','删除片段','加字幕','录音'],0],
+      ['字幕添加与样式','安全框、字体选择、批量字幕。','字幕摆放要注意？',['随意','放在安全区内、避开关键画面','越大越好','盖住人脸'],1],
+    ]),
+    mkStage('阶段四 · 音频与成片输出', [
+      ['音频降噪与混音','人声、BGM、音效的音量平衡。','人声与背景音乐的音量关系应？',['BGM 更大','人声清晰、BGM 作衬底','都最大','只要 BGM'],1],
+      ['背景音乐情绪搭配','按视频情绪选曲、注意版权。','选择 BGM 首先要考虑？',['是否流行','与内容情绪匹配','音量最大','长度最短'],1],
+      ['导出参数与成片','分辨率、码率、帧率与格式选择。','导出高清网络视频应关注？',['分辨率与码率','文件名','字体颜色','电脑壁纸'],0],
+    ]),
+  ]},
+  { id:'fit', name:'健身', type:'todo', builtin:true,
+    todos: mkTodo([
+      ['周一 · 胸部 + 三头力量训练','卧推 / 俯卧撑 / 臂屈伸 各 4 组'],
+      ['周三 · 背部 + 二头力量训练','引体向上 / 划船 / 弯举 各 4 组'],
+      ['周五 · 腿部 + 肩部训练','深蹲 / 箭步蹲 / 推举 各 4 组'],
+      ['每天 · 30 分钟有氧','快走、慢跑或跳绳任选'],
+      ['每天 · 10 分钟拉伸放松','训练后必做，防止受伤'],
+      ['保证 7~8 小时睡眠','肌肉在睡眠中修复生长'],
+    ]) },
+] }; }
+
+/* ================= 数据层 ================= */
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw){ const d = JSON.parse(raw); if(d && Array.isArray(d.projects)) return d; }
+  }catch(e){}
+  const d = defaultData(); localStorage.setItem(KEY, JSON.stringify(d));
+  return d;
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(data)); }
+function cur(){ return data.projects.find(p => p.id === curId); }
+function tasksOf(p){
+  if(!p) return [];
+  return p.type === 'todo' ? p.todos : p.stages.flatMap(s => s.tasks);
+}
+function doneOf(p){ return tasksOf(p).filter(t => t.done).length; }
+
+function exportData(){
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'growth-workbench-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click(); URL.revokeObjectURL(a.href);
+  toast('✅ 已导出备份文件');
+}
+function importData(input){
+  const f = input.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const d = JSON.parse(r.result);
+      if(!d || !Array.isArray(d.projects)) throw 0;
+      data = d; save(); render(); toast('✅ 导入成功');
+    }catch(e){ toast('❌ 文件格式不正确'); }
+    input.value = '';
+  };
+  r.readAsText(f);
+}
+function resetData(){
+  if(!confirm('确定重置为初始状态吗？当前所有进度和自定义项目将丢失！')) return;
+  localStorage.removeItem(KEY); data = load(); curId = 'daily'; render(); toast('已重置');
+}
+
+/* ================= 侧边栏 ================= */
+function renderNav(){
+  const total = data.projects.reduce((n,p)=>n+tasksOf(p).length,0);
+  const done = data.projects.reduce((n,p)=>n+doneOf(p),0);
+  const pct = total ? Math.round(done/total*100) : 0;
+  $('#ring').style.strokeDashoffset = 138.2 * (1 - pct/100);
+  $('#ringTxt').textContent = pct + '%';
+  $('#ringDone').textContent = done + ' / ' + total;
+
+  const icons = {'每日计划':'📅','Python学习':'🐍','专升本':'🎓','英语四级':'🔤','健身':'💪','剪辑':'🎬'};
+  $('#nav').innerHTML = data.projects.map(p => {
+    const t = tasksOf(p).length, d = doneOf(p);
+    const w = t ? (d/t*100) : 0;
+    const ico = icons[p.name] || (p.type === 'todo' ? '✅' : '📚');
+    return `<div class="nav-item ${p.id===curId?'active':''}" onclick="selectProject('${p.id}')">
+      <span class="ico">${ico}</span>
+      <span class="nm">${esc(p.name)}</span>
+      <span class="mini"><i style="width:${w}%"></i></span>
+      ${p.builtin ? '' : `<span class="del" title="删除项目" onclick="event.stopPropagation();openDelete('${p.id}')">✕</span>`}
+    </div>`;
+  }).join('');
+}
+
+/* ================= 详情页 ================= */
+function selectProject(id){ curId = id; render(); }
+
+function render(){
+  renderNav();
+  const p = cur(), main = $('#main');
+  if(!p){ main.innerHTML = '<div class="empty">选择左侧项目查看详情</div>'; return; }
+  const tasks = tasksOf(p), done = doneOf(p);
+  const pct = tasks.length ? Math.round(done/tasks.length*100) : 0;
+  const typeTag = p.type === 'todo' ? '待办清单' : '学习课程';
+  let body = p.type === 'todo' ? renderTodos(p) : renderStages(p);
+  main.innerHTML = `
+    <div class="ph-head">
+      <h2>${esc(p.name)}</h2><span class="tag">${typeTag}</span>
+      <p>${p.type === 'todo' ? '完成一项勾一项，进度条随完成数量自动上涨。' : '按学习阶段推进：完成配套练习并提交后，即可标记任务完成。'}</p>
+      <div class="prog-wrap">
+        <div class="prog-line"><span>总进度</span><span><b>${done}</b> / ${tasks.length} · ${pct}%</span></div>
+        <div class="prog"><i style="width:${pct}%"></i></div>
+      </div>
+    </div>${body}`;
+}
+
+function renderStages(p){
+  if(!p.stages.length) return '<div class="empty">暂无阶段</div>';
+  let html = p.stages.map((s, si) => {
+    const t = s.tasks.length, d = s.tasks.filter(x=>x.done).length;
+    const items = s.tasks.map(tk => {
+      const ex = tk.exercise;
+      const taskHtml = tk._open ? renderExercise(tk) : '';
+      return `<div class="task ${tk.done?'done':''} ${tk._open?'expanded':''}" id="task-${tk.id}">
+        <div class="task-row" onclick="toggleTask('${tk.id}')">
+          <span class="chk">✓</span>
+          <span class="tt"><b>${esc(tk.title)}</b><span>${esc(tk.desc||'')}</span></span>
+          ${ex && !tk.done ? '<span class="ex-tag">含练习</span>' : ''}
+          <span class="del-t" title="删除任务" onclick="event.stopPropagation();delTask('${tk.id}')">✕</span>
+        </div>
+        ${taskHtml}
+      </div>`;
+    }).join('');
+    return `<div class="stage ${s._open?'open':''}">
+      <div class="stage-head" onclick="toggleStage(${si})">
+        <span class="arrow">▶</span><h3>${esc(s.name)}</h3>
+        <span class="st">${d}/${t} 完成</span>
+      </div>
+      <div class="stage-body">${items}
+        <div class="add-task" onclick="event.stopPropagation();openAddTask('${p.id}',${si})">＋ 添加任务</div>
+      </div>
+    </div>`;
+  }).join('');
+  return html;
+}
+
+function renderExercise(tk){
+  const ex = tk.exercise;
+  const opts = ex.opts.map((o,i)=>`
+    <div class="opt ${tk._sel===i?'sel':''} ${tk._result==='r'&&i===ex.ans?'right':''} ${tk._result==='w'&&tk._sel===i?'wrong':''}"
+         onclick="event.stopPropagation();pickOpt('${tk.id}',${i})">
+      <span style="font-family:var(--mono);color:var(--muted)">${'ABCD'[i]}</span>${esc(o)}
+    </div>`).join('');
+  let fb = '', btn = '';
+  if(tk._result === 'r'){
+    fb = '<span class="fb ok">✔ 回答正确！可以标记完成了。</span>';
+    btn = `<button class="btn btn-ok" onclick="event.stopPropagation();markDone('${tk.id}')">标记为完成</button>`;
+  }else if(tk._result === 'w'){
+    fb = '<span class="fb bad">✘ 回答错误，再想想～（可重新选择后再次提交）</span>';
+  }
+  return `<div class="task-detail" onclick="event.stopPropagation()">
+    <div class="desc">${esc(tk.desc || '完成下面的配套练习即可解锁完成标记。')}</div>
+    ${tk.done
+      ? '<div class="exercise" style="border-color:rgba(63,185,80,.3)"><div class="q" style="margin:0">本任务已完成 🎉</div></div>'
+      : `<div class="exercise">
+          <div class="q">${esc(ex.q)}</div>${opts}
+          <div class="ex-foot">
+            <button class="btn" ${tk._sel==null?'disabled':''} onclick="event.stopPropagation();submitEx('${tk.id}')">提交答案</button>${fb}
+          </div>
+        </div>`}
+  </div>`;
+}
+
+function renderTodos(p){
+  const items = p.todos.map(t => `
+    <div class="todo ${t.done?'done':''}">
+      <span class="chk" style="width:18px;height:18px;border-radius:50%;border:1.5px solid ${t.done?'var(--ok)':'#3d444d'};display:flex;align-items:center;justify-content:center;font-size:11px;color:${t.done?'#fff':'transparent'};background:${t.done?'var(--ok)':'transparent'};box-shadow:${t.done?'0 0 8px rgba(63,185,80,.4)':'none'}">✓</span>
+      <span class="tt"><b>${esc(t.title)}</b>${t.desc?`<span>${esc(t.desc)}</span>`:''}</span>
+      <button class="btn ${t.done?'btn-ghost':''}" onclick="toggleTodo('${t.id}')">${t.done?'撤销':'完成'}</button>
+      <span class="del-t" title="删除" onclick="delTodo('${t.id}')">✕</span>
+    </div>`).join('');
+  return `<div class="todo-list">${items || '<div class="empty">还没有待办，点击下方添加～</div>'}</div>
+    <div class="add-task add-todo" onclick="openAddTodo()">＋ 添加待办</div>`;
+}
+
+/* ================= 交互 ================= */
+function toggleStage(si){ const p = cur(); p.stages[si]._open = !p.stages[si]._open; save(); render(); }
+function toggleTask(id){
+  const p = cur();
+  const tk = p.type==='todo' ? null : p.stages.flatMap(s=>s.tasks).find(t=>t.id===id);
+  if(!tk) return;
+  p.stages.forEach(s=>s.tasks.forEach(t=>{ if(t.id!==id) t._open=false; }));
+  tk._open = !tk._open; save(); render();
+}
+function pickOpt(id, i){
+  const p = cur(); const tk = p.stages.flatMap(s=>s.tasks).find(t=>t.id===id);
+  tk._sel = i; tk._result = null; save(); render();
+}
+function submitEx(id){
+  const p = cur(); const tk = p.stages.flatMap(s=>s.tasks).find(t=>t.id===id);
+  if(tk._sel == null) return;
+  tk._result = (tk._sel === tk.exercise.ans) ? 'r' : 'w';
+  if(tk._result === 'r') toast('🎉 回答正确，任务可标记完成！');
+  save(); render();
+}
+function markDone(id){
+  const p = cur(); const tk = p.stages.flatMap(s=>s.tasks).find(t=>t.id===id);
+  tk.done = true; tk._open = false; tk._result = null; tk._sel = null;
+  save(); render(); toast('✅ 任务完成！');
+}
+function delTask(id){
+  const p = cur();
+  p.stages.forEach(s => s.tasks = s.tasks.filter(t => t.id !== id));
+  save(); render(); toast('已删除任务');
+}
+function toggleTodo(id){
+  const p = cur(); const t = p.todos.find(x => x.id === id);
+  t.done = !t.done; save(); render();
+  if(t.done) toast('✅ 干得漂亮！');
+}
+function delTodo(id){
+  const p = cur(); p.todos = p.todos.filter(t => t.id !== id);
+  save(); render();
+}
+
+/* --- 添加项目 --- */
+function openAddProject(){ $('#npName').value = ''; addType = 'learning'; pickType('learning'); $('#maskAdd').classList.add('show'); $('#npName').focus(); }
+function pickType(t){ addType = t; $('#tpLearning').classList.toggle('sel', t==='learning'); $('#tpTodo').classList.toggle('sel', t==='todo'); }
+function addProject(){
+  const name = $('#npName').value.trim();
+  if(!name){ toast('请输入项目名称'); return; }
+  if(data.projects.some(p => p.name === name)){ toast('已存在同名项目'); return; }
+  const p = { id: uid(), name, type: addType, builtin: false };
+  if(addType === 'todo'){ p.todos = []; }
+  else { p.stages = [{ id: uid(), name: '阶段一 · 起步', _open: true, tasks: [] }]; }
+  data.projects.push(p); save(); closeMask('maskAdd');
+  curId = p.id; render(); toast('✅ 项目已创建');
+}
+
+/* --- 删除项目 --- */
+function openDelete(id){ delTarget = id; $('#delName').textContent = data.projects.find(p=>p.id===id).name; $('#maskDel').classList.add('show'); }
+function confirmDelete(){
+  data.projects = data.projects.filter(p => p.id !== delTarget);
+  if(curId === delTarget) curId = data.projects[0] ? data.projects[0].id : null;
+  save(); closeMask('maskDel'); render(); toast('已删除项目');
+}
+
+/* --- 添加任务 --- */
+let taskMode = null; // 'stage' | 'todo'
+function openAddTask(pid, si){
+  taskCtx = { pid, si }; taskMode = 'stage';
+  $('#mtTitle').textContent = '添加任务';
+  ['mtName','mtDesc','mtQ','mtOpts'].forEach(i => $('#'+i).value = '');
+  $('#maskTask').classList.add('show'); $('#mtName').focus();
+}
+function openAddTodo(){ taskCtx = null; taskMode = 'todo'; $('#mtTitle').textContent = '添加待办'; ['mtName','mtDesc','mtQ','mtOpts'].forEach(i => $('#'+i).value = ''); $('#maskTask').classList.add('show'); $('#mtName').focus(); }
+function saveTask(){
+  const name = $('#mtName').value.trim();
+  if(!name){ toast('请输入任务标题'); return; }
+  const desc = $('#mtDesc').value.trim();
+  if(taskMode === 'todo'){
+    cur().todos.push({ id: uid(), title: name, desc, done: false });
+  }else{
+    const q = $('#mtQ').value.trim(), opts = $('#mtOpts').value.split('|').map(s=>s.trim()).filter(Boolean);
+    let exercise = null;
+    if(q){
+      if(opts.length < 2){ toast('练习题至少需要 2 个选项'); return; }
+      exercise = { q, opts, ans: 0 }; // 第一个选项默认为正确答案，可在提示中说明
+    }
+    const stage = cur().stages[taskCtx.si];
+    stage.tasks.push({ id: uid(), title: name, desc, exercise, done: false });
+    stage._open = true;
+  }
+  save(); closeMask('maskTask'); render(); toast('✅ 已添加');
+}
+
+/* ================= 启动 ================= */
+data = load();
+if(!curId) curId = 'daily';
+if(!cur()) curId = data.projects[0].id;
+render();
+</script>
+</body>
+</html>
